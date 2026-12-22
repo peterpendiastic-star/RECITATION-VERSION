@@ -8,7 +8,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <style>
-@font-face{font-family:Khatt;src:url(fonts/DigitalKhattIndoPak.otf);font-display:block}
+@font-face{font-family:Khatt;src:url(Font/DigitalKhattIndoPak.otf);font-display:block}
 :root{--bg:#e8eeeb;--paper:#fff;--ink:#14231f;--muted:#566860;--accent:#0e5a4a;--tint:rgba(14,90,74,.1);--mask:rgba(14,90,74,.17);--line:#c9d6d1}
 @media(prefers-color-scheme:dark){:root{--bg:#0d1513;--paper:#15201d;--ink:#e6efe9;--muted:#93a79f;--accent:#5fc3a6;--tint:rgba(95,195,166,.14);--mask:rgba(95,195,166,.24);--line:#2a3a35}}
 *{box-sizing:border-box}
@@ -33,7 +33,7 @@ main{padding:12px 10px 8px;display:flex;justify-content:center;gap:30px;align-it
 .page.done{border-style:solid}
 .line{position:relative;display:flex;justify-content:space-between;align-items:center;direction:rtl;white-space:nowrap;font-size:var(--fs,40px);height:calc(var(--fs,40px)*1.7)}
 .line.c{justify-content:center;gap:.22em}
-.w{flex:none;font-family:Khatt,serif;line-height:1.7;cursor:default}
+.w i{display:none}.an{display:inline-block;min-width:1.45em;height:1.45em;line-height:1.4em;border:.08em solid var(--accent);border-radius:50%;text-align:center;font:700 .56em/1.4em system-ui,sans-serif;vertical-align:middle;direction:ltr}.w{flex:none;font-family:Khatt,serif;line-height:1.7;cursor:default}
 .w.hid:not(.r){color:transparent;background:var(--mask);border-radius:.18em;cursor:pointer}
 .sur{direction:ltr;justify-content:center;gap:.8em;font-size:calc(var(--fs,40px)*.5);background:var(--tint);border:1px solid var(--accent);border-radius:6px;color:var(--accent)}
 .sur b{font-weight:650}
@@ -107,7 +107,7 @@ function draw(el,pn){
       d.className='line'+(l[1]?' c':'')+(l[0]==2?' bsm':'');
       let [vs,va]=(l[3]||'0:0').split(':').map(Number);
       (l[0]==2?D.basmallah:l[2]).split(' ').forEach(w=>{
-        const s=document.createElement('span');s.className='w';s.textContent=w;
+        const s=document.createElement('span');s.className='w';const m=w.match(/^(.*)\u06dd(\d+)(.*)$/);if(m){const i=document.createElement('i'),n=document.createElement('b');i.textContent='\u06dd';n.className='an';n.textContent=m[2];s.append(m[1],i,n,m[3])}else s.textContent=w;
         if(l[0]==0){
           s.dataset.v=vs+':'+va;
           if(ayahStart){s.dataset.ayahStart='1';ayahStart=false}
@@ -139,13 +139,14 @@ function applyHide(){
 
 function fit(){
   const P=el2.hidden?[el]:[el2,el],n=P.length,G=document.body.classList.contains('full-reader')?12:64;
-  let max=1;
+  const max=760,long=[]; // same width for every page; longer lines shrink to fit
   P.forEach(p=>{p.style.setProperty('--fs','40px');
-    p.querySelectorAll('.line:not(.sur):not(.c)').forEach(d=>{let w=0;const ws=d.querySelectorAll('.w');ws.forEach(c=>w+=c.offsetWidth);w+=(ws.length-1)*8;max=Math.max(max,w)})});
+    p.querySelectorAll('.line:not(.sur)').forEach(d=>{d.style.fontSize='';let w=0;const ws=d.querySelectorAll('.w');ws.forEach(c=>w+=c.offsetWidth);w+=(ws.length-1)*8;if(w>max)long.push([d,max/w])})});
   const full=document.body.classList.contains('full-reader');const side=full?(innerWidth<=600?12:128):50;const aw=Math.min((innerWidth-side-(n-1)*30)/n-G,700);
   const ah=innerHeight-$('header').offsetHeight-$('footer').offsetHeight-86;
   const fs=Math.max(10,Math.min(40*aw/max,ah/(16*LH),60));
   P.forEach(p=>{p.style.setProperty('--fs',fs+'px');p.style.width=Math.ceil(max*fs/40)+G+'px'});
+  long.forEach(([d,k])=>d.style.fontSize=fs*k+'px');
 }
 
 function ui(){
@@ -200,6 +201,7 @@ $('#imp').onchange=e=>{
 window.H={get D(){return D},get S(){return S},get page(){return page},get V(){return window.__HIFZ_V||null},go,save,el,render};
 fetch('data/mushaf.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(async d=>{
   D=d;
+  D.pages.forEach(L=>L.forEach(l=>{if(l[0]==0)l[2]=l[2].replace(/[\u0660-\u0669]/g,c=>c.charCodeAt(0)-1632)}));
   D.surahs.forEach((n,i)=>$('#sur').add(new Option((i+1)+'. '+n,i+1)));
   for(let j=1;j<=30;j++)$('#juz').add(new Option('Juz '+j,j));
   try{await document.fonts.load('40px Khatt','\u0628\u0633\u0645')}catch(e){}

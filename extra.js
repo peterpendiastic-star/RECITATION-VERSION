@@ -5,7 +5,7 @@ const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[
 const loc=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,10);
 const gap=(a,b)=>Math.round((new Date(b)-new Date(a))/864e5);
 const OFF=()=>H.S.off===undefined?1:H.S.off;
-const num=n=>String(n).replace(/\d/g,d=>'\u0660\u0661\u0662\u0663\u0664\u0665\u0666\u0667\u0668\u0669'[d]);
+const num=n=>String(n);
 window.AR='الفاتحة,البقرة,آل عمران,النساء,المائدة,الأنعام,الأعراف,الأنفال,التوبة,يونس,هود,يوسف,الرعد,إبراهيم,الحجر,النحل,الإسراء,الكهف,مريم,طه,الأنبياء,الحج,المؤمنون,النور,الفرقان,الشعراء,النمل,القصص,العنكبوت,الروم,لقمان,السجدة,الأحزاب,سبأ,فاطر,يس,الصافات,ص,الزمر,غافر,فصلت,الشورى,الزخرف,الدخان,الجاثية,الأحقاف,محمد,الفتح,الحجرات,ق,الذاريات,الطور,النجم,القمر,الرحمن,الواقعة,الحديد,المجادلة,الحشر,الممتحنة,الصف,الجمعة,المنافقون,التغابن,الطلاق,التحريم,الملك,القلم,الحاقة,المعارج,نوح,الجن,المزمل,المدثر,القيامة,الإنسان,المرسلات,النبأ,النازعات,عبس,التكوير,الانفطار,المطففين,الانشقاق,البروج,الطارق,الأعلى,الغاشية,الفجر,البلد,الشمس,الليل,الضحى,الشرح,التين,العلق,القدر,البينة,الزلزلة,العاديات,القارعة,التكاثر,العصر,الهمزة,الفيل,قريش,الماعون,الكوثر,الكافرون,النصر,المسد,الإخلاص,الفلق,الناس'.split(',');
 const JN='الم,سيقول,تلك الرسل,لن تنالوا,والمحصنات,لا يحب الله,وإذا سمعوا,ولو أننا,قال الملأ,واعلموا,يعتذرون,وما من دابة,وما أبرئ,ربما,سبحان الذي,قال ألم,اقترب للناس,قد أفلح,وقال الذين,أمن خلق,اتل ما أوحي,ومن يقنت,وما لي,فمن أظلم,إليه يرد,حم,قال فما خطبكم,قد سمع الله,تبارك الذي,عم'.split(',');
 let P={},PH={},V=null,M={},q=[],qi=0,ri=0,rr=0,playing=false;
@@ -214,7 +214,7 @@ $('main').addEventListener('click',e=>{
   const w=e.target.closest('.w');if(!w||w.classList.contains('hid')||!w.dataset.v||!V)return;
   const k=w.dataset.v,i=+w.dataset.i;
   if(H.S.mean!==false)return showW(k,i);
-  if(H.S.sim===false)return;const c=cov(k,i);if(c.length)showP(k,c);else if(M[k])show(k);
+  if(!H.S.mut)return;const c=cov(k,i);if(c.length)showP(k,c);else if(M[k])show(k);
 });
 
 /* ---------- Hifz plan and progress: persistent Sabaq / Sabqi / Manzil ---------- */
@@ -340,8 +340,9 @@ $('#ap').onclick=()=>{
 const bar=$('.ctl');
 [['mean','Meanings'],['aub','Audio'],['sim','Mutashabihat'],['two','Two pages']].forEach(([id,t])=>{const b=E('button',t);b.id=id;bar.appendChild(b)});
 $('#aub').onclick=()=>{const on=$('#aud').classList.toggle('on');$('#aub').setAttribute('aria-pressed',on);if(!on&&playing)stop();dispatchEvent(new Event('resize'))};
-H.S.sim=true;H.save();$('#sim').setAttribute('aria-pressed',true);
-$('#sim').onclick=()=>{openCurrentMutashabihat()};
+$('#sim').setAttribute('aria-pressed',!!H.S.mut);
+$('#sim').onclick=()=>{H.S.mut=!H.S.mut;H.save();$('#sim').setAttribute('aria-pressed',H.S.mut);hook()};
+window.openSimList=openCurrentMutashabihat;
 function openCurrentMutashabihat(){const keys=pk().filter(k=>P[k]&&P[k].length);if(!keys.length){md.innerHTML='<h2>Mutashabihat</h2><p>No marked Mutashabihat phrases are present on this page.</p><div class="row"><button data-x>Close</button></div>';md.showModal();return}const k=keys[0],rs=P[k];showP(k,rs)}
 
 $('#mean').setAttribute('aria-pressed',H.S.mean!==false);
@@ -394,7 +395,7 @@ window.hook=()=>{
   if(!V)build();
   if(!PO){PO={};Object.keys(V).forEach((k,i)=>PO[k]=i)}
   theme();fillAud();mark();tag();marks();frames();
-  Q('.page .w[data-v]').forEach(w=>w.classList.toggle('m',!!M[w.dataset.v]||cov(w.dataset.v,+w.dataset.i).length>0));
+  Q('.page .w[data-v]').forEach(w=>w.classList.toggle('m',!!H.S.mut&&(!!M[w.dataset.v]||cov(w.dataset.v,+w.dataset.i).length>0)));
 };
 if(H.D)hook();
 })();
@@ -438,107 +439,9 @@ if(H.D)hook();
 
   const applyAyahMarks=()=>{if(!H.V)return;Q('.w[data-v]').forEach(w=>{const st=S().ayah&&S().ayah[w.dataset.v]||{};w.classList.remove('ayahhl');w.removeAttribute('data-highlight');w.style.removeProperty('--ayah-highlight');w.classList.toggle('abm',!!st.bookmark);w.classList.remove('hasayahnote');w.dataset.theme=st.theme||''});Q('.aytheme').forEach(x=>x.remove());Q('.page .w[data-ayah-start="1"]').forEach(w=>{const st=S().ayah&&S().ayah[w.dataset.v]||{};if(st.note)w.classList.add('hasayahnote');if(st.theme){const m=document.createElement('span');m.className='aytheme';m.textContent=st.theme;m.title='Theme: '+st.theme;w.appendChild(m)}})};
 
-  /* ---------- Hifz Recitation Test v2 ---------- */
-  let recDlg=null,recState={running:false,rec:null,target:[],source:'page',transcript:'',interim:''};
-  const recNorm=s=>String(s||'').normalize('NFKD').replace(/[\u064B-\u065F\u0670\u06D6-\u06ED\u08D3-\u08FF]/g,'').replace(/[ٱإأآ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').replace(/[ـ]/g,'').replace(/[^\u0600-\u06FF\s]/g,' ').replace(/\s+/g,' ').trim();
-  const recWords=s=>recNorm(s).split(/\s+/).filter(Boolean);
-  const recSpeech=()=>window.SpeechRecognition||window.webkitSpeechRecognition;
-  const recPageAyahs=p=>Object.keys(H.V||{}).filter(k=>H.V[k]?.p===p).sort((a,b)=>{const [as,aa]=a.split(':').map(Number),[bs,ba]=b.split(':').map(Number);return as-bs||aa-ba});
-  const recTargets=source=>{
-    if(source==='page')return recPageAyahs(H.page||1);
-    const d=plan().day||{};
-    if(source==='sabaq')return [...new Set((d.sab||[]).flatMap(recPageAyahs))];
-    if(source==='sabqi')return [...new Set((d.rec||[]).flatMap(recPageAyahs))];
-    if(source==='manzil')return [...new Set((d.man||[]).flatMap(recPageAyahs))];
-    return recState.target||[];
-  };
-  const recPassage=keys=>keys.map(k=>({k,text:(H.V[k]?.t||[]).join(' '),page:H.V[k]?.p||0}));
-  const recAlign=(expected,actual)=>{
-    const n=expected.length,m=actual.length;
-    if(!n)return {count:0,matched:[],missing:[],accuracy:0,extra:m};
-    // LCS alignment is used instead of a simple position comparison because
-    // speech recognition may omit a word or insert an extra word.
-    const dp=Array.from({length:n+1},()=>new Uint16Array(m+1));
-    for(let i=1;i<=n;i++)for(let j=1;j<=m;j++)dp[i][j]=expected[i-1]===actual[j-1]?dp[i-1][j-1]+1:Math.max(dp[i-1][j],dp[i][j-1]);
-    const matched=[];let i=n,j=m;
-    while(i&&j){
-      if(expected[i-1]===actual[j-1]){matched.push([i-1,j-1]);i--;j--;}
-      else if(dp[i-1][j]>=dp[i][j-1])i--;else j--;
-    }
-    matched.reverse();
-    const good=new Set(matched.map(x=>x[0]));
-    const actualGood=new Set(matched.map(x=>x[1]));
-    return {count:dp[n][m],matched,missing:expected.map((w,x)=>({w,x})).filter(x=>!good.has(x.x)),extra:actual.map((w,x)=>({w,x})).filter(x=>!actualGood.has(x.x)),accuracy:Math.round(dp[n][m]/n*100)};
-  };
-  const recEnsure=()=>{
-    if(recDlg)return recDlg;
-    recDlg=E('dialog');recDlg.id='recDlg';
-    recDlg.innerHTML=`<h2>Hifz Recitation Test</h2>
-      <p class="rec-note">Recite from memory. This test checks recognized Quranic words and sequence; it does <b>not</b> judge Tajweed or pronunciation quality.</p>
-      <div class="row"><label>Test <select id="recSource"><option value="page">Current page</option><option value="sabaq">Today's Sabaq</option><option value="sabqi">Today's Sabqi</option><option value="manzil">Today's Manzil</option></select></label></div>
-      <div id="recTargetInfo"></div>
-      <div class="rec-status" id="recStatus">Ready. The Quran text will be hidden while the test is running.</div>
-      <div class="rec-live"><span id="recTimer">00:00</span><span id="recLiveState">Ready</span></div>
-      <div class="rec-transcript" id="recTranscript" aria-live="polite"></div>
-      <div id="recResult"></div>
-      <div class="row"><button id="recStart">Start recitation</button><button id="recStop" disabled>Stop</button><button data-x>Close</button></div>`;
-    document.body.appendChild(recDlg);
-    recDlg.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined){recStop();recDlg.close();document.body.classList.remove('rec-testing');}};
-    $('#recSource').onchange=()=>{if(recState.running)return;recPrepare($('#recSource').value)};
-    $('#recStart').onclick=recStart;$('#recStop').onclick=recStop;
-    return recDlg;
-  };
-  const recPrepare=source=>{
-    recState.source=source;recState.target=recTargets(source);recState.transcript='';recState.interim='';
-    const passages=recPassage(recState.target),ps=[...new Set(passages.map(x=>x.page).filter(Boolean))];
-    const info=recState.target.length
-      ? `<p><b>${recState.target.length} ayahs</b> · ${ps.length} page${ps.length===1?'':'s'}${ps.length?` · Page${ps.length===1?'':'s'} ${ps.join(', ')}`:''}</p>`
-      : `<p>No passage is available. For Sabaq/Sabqi/Manzil, create today's Plan first.</p>`;
-    $('#recTargetInfo').innerHTML=info;$('#recStatus').textContent=recState.target.length?'Ready. Quran text is hidden during the test.':'No test passage selected.';$('#recLiveState').textContent='Ready';$('#recTimer').textContent='00:00';$('#recTranscript').textContent='';$('#recResult').innerHTML='';$('#recStart').disabled=!recState.target.length;
-  };
-  const recTimerStart=()=>{recState.startedAt=Date.now();clearInterval(recState.timer);recState.timer=setInterval(()=>{const sec=Math.floor((Date.now()-recState.startedAt)/1000);$('#recTimer').textContent=`${String(Math.floor(sec/60)).padStart(2,'0')}:${String(sec%60).padStart(2,'0')}`},250)};
-  const recTimerStop=()=>{clearInterval(recState.timer);recState.timer=null};
-  const recStart=()=>{
-    const SR=recSpeech();
-    if(!SR){$('#recStatus').innerHTML='<b>Speech recognition is not available in this browser.</b><br>Use a recent Chrome or Edge browser and allow microphone access.';return;}
-    if(!recState.target.length)return;
-    recState.transcript='';recState.interim='';recState.running=true;recState.startedAt=Date.now();
-    $('#recStart').disabled=true;$('#recStop').disabled=false;$('#recResult').innerHTML='';$('#recTranscript').textContent='';$('#recLiveState').textContent='Listening';
-    document.body.classList.add('rec-testing');recTimerStart();
-    const r=new SR();recState.rec=r;r.lang='ar-SA';r.continuous=true;r.interimResults=true;r.maxAlternatives=3;
-    r.onstart=()=>{$('#recStatus').textContent='Listening… Recite the selected passage from memory.'};
-    r.onerror=e=>{if(!recState.running)return;recState.running=false;recTimerStop();$('#recStart').disabled=false;$('#recStop').disabled=true;$('#recLiveState').textContent='Error';$('#recStatus').textContent='Microphone/speech recognition error: '+(e.error||'unknown')+'. Try Start again.';document.body.classList.remove('rec-testing');};
-    r.onresult=e=>{let final='',interim='';for(let i=e.resultIndex;i<e.results.length;i++){const t=e.results[i][0]?.transcript||'';if(e.results[i].isFinal)final+=t+' ';else interim+=t+' ';}if(final)recState.transcript+=(recState.transcript?' ':'')+final.trim();recState.interim=interim.trim();$('#recTranscript').textContent=(recState.transcript||'')+(recState.interim?' '+recState.interim:'')};
-    r.onend=()=>{if(recState.running){try{r.start()}catch(e){}}};
-    try{r.start()}catch(e){recState.running=false;recTimerStop();document.body.classList.remove('rec-testing');$('#recStart').disabled=false;$('#recStop').disabled=true;$('#recLiveState').textContent='Error';$('#recStatus').textContent='Could not start microphone recognition.';}
-  };
-  const recStop=()=>{
-    if(!recState.rec){return}
-    recState.running=false;recTimerStop();try{recState.rec.onend=null;recState.rec.stop()}catch(e){}
-    $('#recStart').disabled=false;$('#recStop').disabled=true;$('#recLiveState').textContent='Checking';$('#recStatus').textContent='Recitation stopped. Aligning your recitation with the expected ayahs…';document.body.classList.remove('rec-testing');
-    recEvaluate();
-  };
-  const recEvaluate=()=>{
-    const passages=recPassage(recState.target),expected=[];passages.forEach((p,pi)=>recWords(p.text).forEach(w=>expected.push({w,k:p.k,page:p.page,pi})));
-    const actual=recWords(recState.transcript),al=recAlign(expected.map(x=>x.w),actual),byAyah=passages.map((p,pi)=>({p,pi,expected:expected.filter(x=>x.pi===pi)}));
-    const matchedByExpected=new Set(al.matched.map(x=>x[0]));
-    const ayahResults=byAyah.map(({p,expected:ew})=>{const miss=ew.filter((x,idx)=>!matchedByExpected.has(expected.indexOf(x))).map(x=>x.w);const hit=ew.length-miss.length;return {k:p.k,page:p.page,expected:ew.length,matched:hit,accuracy:ew.length?Math.round(hit/ew.length*100):0,missing:miss.slice(0,12)}});
-    const weak=ayahResults.filter(x=>x.accuracy<85),overall=al.accuracy;
-    const stamp=new Date().toISOString();H.S.recitation=H.S.recitation||{tests:[]};
-    H.S.recitation.tests.unshift({at:stamp,source:recState.source,target:[...recState.target],accuracy:overall,matched:al.count,expected:expected.length,weak:weak.map(x=>({k:x.k,accuracy:x.accuracy,missing:x.missing}))});
-    H.S.recitation.tests=H.S.recitation.tests.slice(0,50);H.save();
-    let html=`<div class="rec-score"><b>${overall}%</b><span>${al.count} of ${expected.length} expected words matched</span></div>`;
-    html+=`<h3>Ayah-by-ayah result</h3><div class="rec-ayah-results">${ayahResults.map(x=>`<div class="rec-ayah-row"><span><b>${esc(x.k)}</b> · page ${x.page}</span><span><b>${x.accuracy}%</b>${x.missing.length?` · <em>${esc(x.missing.join(' · '))}</em>`:' · ✓'}</span></div>`).join('')}</div>`;
-    if(weak.length)html+=`<p><b>Needs review:</b> ${weak.map(x=>`<button class="rec-review" data-go="${x.page}">${esc(x.k)} · ${x.accuracy}%</button>`).join(' ')}</p>`;
-    else html+='<p><b>No ayah fell below the 85% review threshold.</b></p>';
-    if(al.extra.length)html+=`<details><summary>Possible extra/unmatched recognized words</summary><p class="rec-missing">${esc(al.extra.slice(0,30).map(x=>x.w).join(' · '))}</p></details>`;
-    html+=`<details><summary>Show recognized text</summary><p class="ur">${esc(recState.transcript||'—')}</p></details><details><summary>Reveal expected passage</summary><div class="ur">${passages.map(x=>`<p><b>${esc(x.k)}</b> — ${esc(x.text)}</p>`).join('')}</div></details>`;
-    $('#recResult').innerHTML=html;$('#recResult').onclick=e=>{const b=e.target.closest('[data-go]');if(b)H.go(+b.dataset.go)};$('#recStatus').textContent='Test complete. Review weak ayahs and retest them.';$('#recLiveState').textContent='Complete';
-  };
-  const openRecitation=()=>{const d=recEnsure();d.showModal();recPrepare($('#recSource')?.value||'page')};
   const addToolbarButtons=()=>{const bar=document.querySelector('.ctl');if(!bar)return;let tools=$('#toolsBtn');let menu=$('#toolsMenu');if(!tools){tools=document.createElement('button');tools.id='toolsBtn';tools.textContent='Tools';tools.setAttribute('aria-expanded','false');bar.appendChild(tools);menu=document.createElement('div');menu.id='toolsMenu';menu.className='tools-menu';document.body.appendChild(menu);tools.onclick=e=>{e.stopPropagation();const on=menu.classList.toggle('on');tools.setAttribute('aria-expanded',String(on))};document.addEventListener('click',e=>{if(!e.target.closest('#toolsMenu,#toolsBtn')){menu.classList.remove('on');tools.setAttribute('aria-expanded','false')}})}
     const add=(id,label,fn)=>{if($('#'+id))return;const b=document.createElement('button');b.id=id;b.textContent=label;b.onclick=()=>{menu.classList.remove('on');tools.setAttribute('aria-expanded','false');fn()};menu.appendChild(b)};
-    add('mark-bookmark','Bookmark',()=>activateMode('bookmark'));add('mark-notes','Notes',()=>activateMode('notes'));add('mark-theme','Theme',()=>activateMode('theme'));add('mark-recite','Recite',openRecitation);add('myMarks','My Marks',()=>openMarks('bookmarks'));add('progress','Progress',()=>window.openHifzProgress());add('qsearch','Search',()=>{ensureSearchDialog();$('#sq').value='';$('#sstatus').textContent='';$('#sresults').innerHTML='';$('#searchDlg').showModal();setTimeout(()=>$('#sq').focus(),0)});add('full','Full page',toggleFull);
+    add('mark-bookmark','Bookmark',()=>activateMode('bookmark'));add('mark-notes','Notes',()=>activateMode('notes'));add('mark-theme','Theme',()=>activateMode('theme'));add('simList','Mutashabihat list',()=>window.openSimList());add('myMarks','My Marks',()=>openMarks('bookmarks'));add('progress','Progress',()=>window.openHifzProgress());add('qsearch','Search',()=>{ensureSearchDialog();$('#sq').value='';$('#sstatus').textContent='';$('#sresults').innerHTML='';$('#searchDlg').showModal();setTimeout(()=>$('#sq').focus(),0)});add('full','Full page',toggleFull);
     if(!$('#planTool'))add('planTool','Plan',()=>window.openHifzPlan());
   };
   const ensureFullMeta=()=>{let m=$('#fullMeta');if(!m){m=document.createElement('div');m.id='fullMeta';m.className='full-meta';document.body.appendChild(m)}const p=H.page||1;let si=0;H.D.surahPage.forEach((sp,i)=>{if(sp<=p)si=i});let ji=0;H.D.juzPage.forEach((jp,i)=>{if(jp<=p)ji=i});let first=null;const pg=H.D.pages[p-1]||[];for(const l of pg){if(l[0]===0&&l[3]){first=l[3].split(':').map(Number);break}}let ruku='';if(first&&window.R){const [s,a]=first;let bestA=0,bestN='';Object.keys(window.R).forEach(k=>{const [rs,ra]=k.split(':').map(Number);if(rs===s&&ra<=a&&ra>=bestA){bestA=ra;bestN=window.R[k]}});if(bestN)ruku='Ruku '+bestN}m.innerHTML=`<b>Juz ${ji+1}</b><span class="sep">·</span><b>${esc(H.D.surahs[si]||'')}</b><span class="sep">·</span>Page ${p}<span class="sep">·</span>${ruku||'Ruku —'}`;m.style.display=H.S.full?'flex':'none';return m};
