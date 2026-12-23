@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1">
 <title>Hifz - 16-line Mushaf</title>
 <meta name="theme-color" content="#0e5a4a">
 <link rel="manifest" href="manifest.webmanifest">
@@ -50,6 +50,7 @@ dialog p{margin:.5em 0;color:var(--muted);font-size:.9rem}
 footer{flex-wrap:wrap}#sl{flex:0 0 100%;width:100%;min-height:24px;padding:0;accent-color:var(--accent)}#mid{flex:1;min-width:0;white-space:nowrap;overflow:hidden}#sn{overflow:hidden;text-overflow:ellipsis}
 footer button{padding:6px 8px;font-size:13px}#ind{font-size:13px}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body,button,input,.page{touch-action:manipulation}
+html,body{overflow-x:hidden;max-width:100%}main{overflow-x:hidden}.page .mk.r{font-size:calc(var(--fs,40px)*.5);margin-left:4px}.hd,.ft{overflow:hidden}
 </style>
 </head>
 <body>
@@ -74,6 +75,8 @@ html{-webkit-text-size-adjust:100%;text-size-adjust:100%}body,button,input,.page
   <button id="pv">Previous page &#8250;</button>
 </footer>
 <dialog id="dlg">
+  <h2>Tarjuma language</h2>
+  <p><select id="tjl" aria-label="Tarjuma language"><option value="ur">Urdu</option><option value="en">English</option></select></p>
   <h2>Backup your progress</h2>
   <p>Your progress is saved in this browser only. Download a backup to move it to another device or keep it safe.</p>
   <div class="row"><button id="exp">Download backup</button>
@@ -147,8 +150,8 @@ function fit(){
   const max=740,long=[]; // one lettering size; words stretch or narrow to fill each line
   P.forEach(p=>{p.style.setProperty('--fs','40px');
     p.querySelectorAll('.line:not(.sur)').forEach(d=>{const ws=[...d.querySelectorAll('.w')];let w=0;ws.forEach(c=>{c.style.transform=c.style.margin='';w+=c.offsetWidth});const g=(ws.length-1)*6,k=(max-g)/w;if(k<1||!d.classList.contains('c'))long.push([ws,Math.min(k,1.08)])})});
-  const full=document.body.classList.contains('full-reader');const side=full?(innerWidth<=600?12:128):50;const aw=Math.min((innerWidth-side-(n-1)*30)/n-G,700);
-  const tall=fit.w===innerWidth&&Math.abs(fit.h-innerHeight)<160?fit.h:innerHeight;fit.w=innerWidth;fit.h=tall;
+  const full=document.body.classList.contains('full-reader');const side=full?(document.documentElement.clientWidth<=600?12:128):50;const aw=Math.min((document.documentElement.clientWidth-side-(n-1)*30)/n-G,700);
+  const tall=fit.w===document.documentElement.clientWidth&&Math.abs(fit.h-document.documentElement.clientHeight)<160?fit.h:document.documentElement.clientHeight;fit.w=document.documentElement.clientWidth;fit.h=tall;
   const ah=tall-$('header').offsetHeight-$('footer').offsetHeight-86;
   const fs=Math.max(10,Math.min(40*aw/max,ah/(16*LH),60)); // same Arabic size with or without tarjuma
   P.forEach(p=>{p.style.setProperty('--fs',fs+'px');p.style.width=Math.ceil(max*fs/40)+G+'px';p.style.height=S.tj?'auto':Math.ceil(16*LH*fs)+30+'px';p.style.minHeight='0';p.style.flex='none'});

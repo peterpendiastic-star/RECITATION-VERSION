@@ -476,7 +476,9 @@ if(H.D)hook();
   document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='/'){e.preventDefault();$('#qsearch')?.click()}if(e.key==='Escape'&&S().full){e.preventDefault();setFull(false);return}if(e.key.toLowerCase()==='f')$('#full')?.click()});
   let ftaps=0,ftimer=null;document.addEventListener('click',e=>{if(!S().full||e.clientX>70||e.clientY>70)return;ftaps++;clearTimeout(ftimer);ftimer=setTimeout(()=>ftaps=0,900);if(ftaps>=3){ftaps=0;setFull(false)}},{passive:true});
   const placeButtons=()=>{const bar=$('.ctl'),menu=$('#toolsMenu'),tools=$('#toolsBtn');const sim=$('#sim');if(sim&&sim.parentNode!==menu)menu.appendChild(sim);
-    if(!$('#tj')){const s=document.createElement('select');s.id='tj';s.setAttribute('aria-label','Tarjuma below each line');[['','Tarjuma: Off'],['ur','Tarjuma: Urdu'],['en','Tarjuma: English']].forEach(([v,t])=>s.add(new Option(t,v)));s.value=H.S.tj||'';s.onchange=()=>{H.S.tj=s.value;H.save();H.render()};bar.insertBefore(s,tools)}
+    if(!$('#tj')){const t=document.createElement('button'),lang=$('#tjl');t.id='tj';t.type='button';t.textContent='Tarjuma';
+      const show=()=>t.setAttribute('aria-pressed',!!H.S.tj),set=on=>{H.S.tj=on?(H.S.tjl||'ur'):'';H.save();show();H.render()};
+      lang.value=H.S.tjl||H.S.tj||'ur';t.onclick=()=>set(!H.S.tj);lang.onchange=()=>{H.S.tjl=lang.value;set(!!H.S.tj)};show();bar.insertBefore(t,tools)}
     ['full','qsearch'].forEach(id=>{const b=$('#'+id);if(b&&b.parentNode!==bar)bar.insertBefore(b,tools)});const two=$('#two');if(two&&two.parentNode!==menu)menu.appendChild(two)};
   const baseHook=window.hook;window.hook=()=>{baseHook();Q('.page .w[data-ayah-start="1"]').forEach(w=>{if(!(window.JZ||{})[w.dataset.v])return;const ws=[...w.closest('.page').querySelectorAll('.w[data-v]')],i=ws.indexOf(w);ws.slice(i,i+2).forEach(z=>z.classList.add('jz'))});applyAyahMarks();if(H.D)ensureFullMeta();window.tarj()};
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
