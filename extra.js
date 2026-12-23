@@ -224,6 +224,11 @@ $('main').addEventListener('click',e=>{
 });
 
 /* ---------- Hifz plan and progress: persistent Sabaq / Sabqi / Manzil ---------- */
+// Tarjuma: the meaning of each Mushaf line, printed directly below it
+window.tarj=()=>{Q('.tj').forEach(t=>t.remove());const g=H.S.tj;document.body.classList.toggle('tarjuma',!!g);if(!g||!V)return;
+  if(!MN){loadMN().then(()=>window.tarj()).catch(()=>{const s=$('#tj');if(s)s.title='Could not load the meanings'});return}
+  const src=g==='ur'?MN.wu:MN.we;Q('.page .line:not(.sur)').forEach(line=>{const seen=new Set(),out=[];line.querySelectorAll('.w[data-v]').forEach(w=>{const k=w.dataset.v,i=+w.dataset.i;if(!i)return;const j=mj(k,i),id=k+':'+j,m=src[k]&&src[k][j-1];if(m&&!seen.has(id)){seen.add(id);out.push(m)}});
+    if(!out.length)return;const t=document.createElement('div');t.className='tj '+g;t.dir=g==='ur'?'rtl':'ltr';t.lang=g;t.textContent=out.join('  •  ');line.after(t)})};
 const pd=E('dialog');pd.id='planDlg';pd.innerHTML=`<h2>Hifz Plan</h2>
 <p>Your plan is saved in this browser. <b>Sabaq</b> is new memorization, <b>Sabqi</b> is recent revision, and <b>Manzil</b> is older revision. The app keeps a daily record of the pages assigned and whether each section was completed.</p>
 <div id="planMsg" role="status"></div><div id="pb"></div><hr>
@@ -469,10 +474,15 @@ if(H.D)hook();
   document.addEventListener('click',e=>{if(!markMode)return;if(e.target.closest('dialog,button,input,select,textarea,a'))return;const w=e.target.closest('.w[data-v]');if(!w)return;e.preventDefault();e.stopImmediatePropagation();selectAyah(w.dataset.v)},true);
   document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='/'){e.preventDefault();$('#qsearch')?.click()}if(e.key==='Escape'&&S().full){e.preventDefault();setFull(false);return}if(e.key.toLowerCase()==='f')$('#full')?.click()});
   let ftaps=0,ftimer=null;document.addEventListener('click',e=>{if(!S().full||e.clientX>70||e.clientY>70)return;ftaps++;clearTimeout(ftimer);ftimer=setTimeout(()=>ftaps=0,900);if(ftaps>=3){ftaps=0;setFull(false)}},{passive:true});
-  const placeButtons=()=>{const bar=$('.ctl'),menu=$('#toolsMenu'),tools=$('#toolsBtn');['full','qsearch'].forEach(id=>{const b=$('#'+id);if(b&&b.parentNode!==bar)bar.insertBefore(b,tools)});const two=$('#two');if(two&&two.parentNode!==menu)menu.appendChild(two)};
-  const baseHook=window.hook;window.hook=()=>{baseHook();Q('.page .w[data-ayah-start="1"]').forEach(w=>{if(!(window.JZ||{})[w.dataset.v])return;const ws=[...w.closest('.page').querySelectorAll('.w[data-v]')],i=ws.indexOf(w);ws.slice(i,i+2).forEach(z=>z.classList.add('jz'))});applyAyahMarks();if(H.D)ensureFullMeta()};
+  const placeButtons=()=>{const bar=$('.ctl'),menu=$('#toolsMenu'),tools=$('#toolsBtn');const sim=$('#sim');if(sim&&sim.parentNode!==menu)menu.appendChild(sim);
+    if(!$('#tj')){const s=document.createElement('select');s.id='tj';s.setAttribute('aria-label','Tarjuma below each line');[['','Tarjuma: Off'],['ur','Tarjuma: Urdu'],['en','Tarjuma: English']].forEach(([v,t])=>s.add(new Option(t,v)));s.value=H.S.tj||'';s.onchange=()=>{H.S.tj=s.value;H.save();H.render()};bar.insertBefore(s,tools)}
+    ['full','qsearch'].forEach(id=>{const b=$('#'+id);if(b&&b.parentNode!==bar)bar.insertBefore(b,tools)});const two=$('#two');if(two&&two.parentNode!==menu)menu.appendChild(two)};
+  const baseHook=window.hook;window.hook=()=>{baseHook();Q('.page .w[data-ayah-start="1"]').forEach(w=>{if(!(window.JZ||{})[w.dataset.v])return;const ws=[...w.closest('.page').querySelectorAll('.w[data-v]')],i=ws.indexOf(w);ws.slice(i,i+2).forEach(z=>z.classList.add('jz'))});applyAyahMarks();if(H.D)ensureFullMeta();window.tarj()};
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
 .page .w.jz:not(.hid){color:var(--accent);-webkit-text-stroke:.035em currentColor}
+.tj{text-align:center;color:var(--muted);padding:2px 0 8px;border-bottom:1px solid var(--line);font-size:max(13px,calc(var(--fs,40px)*.44));line-height:1.5}
+.tj.ur{font-family:'Noto Nastaliq Urdu','Jameel Noori Nastaleeq',serif;line-height:2.1}.tarjuma .page .line{border-bottom:0}.line:has(.hid)+.tj{visibility:hidden}
+.full-reader.tarjuma main{align-items:flex-start}
 .page .w.saved:not(.hid){background:rgba(232,180,40,.26)}.page .w.flash{background:rgba(232,140,20,.7)!important}
 .tags{position:absolute;left:100%;top:0;display:flex;flex-direction:column;z-index:6;direction:ltr}.tags button{min-height:0;min-width:0;padding:0;border:0;background:none;font-size:max(12px,calc(var(--fs,40px)*.4));line-height:1.2}
 .page .mk.l{right:100%;left:auto;margin-right:4px;font-size:calc(var(--fs,40px)*.42)}
