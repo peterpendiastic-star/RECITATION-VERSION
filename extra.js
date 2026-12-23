@@ -227,8 +227,9 @@ $('main').addEventListener('click',e=>{
 // Tarjuma: the meaning of each Mushaf line, printed directly below it
 window.tarj=()=>{Q('.tj').forEach(t=>t.remove());const g=H.S.tj;document.body.classList.toggle('tarjuma',!!g);if(!g||!V)return;
   if(!MN){loadMN().then(()=>window.tarj()).catch(()=>{const s=$('#tj');if(s)s.title='Could not load the meanings'});return}
-  const src=g==='ur'?MN.wu:MN.we;Q('.page .line:not(.sur)').forEach(line=>{const seen=new Set(),out=[];line.querySelectorAll('.w[data-v]').forEach(w=>{const k=w.dataset.v,i=+w.dataset.i;if(!i)return;const j=mj(k,i),id=k+':'+j,m=src[k]&&src[k][j-1];if(m&&!seen.has(id)){seen.add(id);out.push(m)}});
-    if(!out.length)return;const t=document.createElement('div');t.className='tj '+g;t.dir=g==='ur'?'rtl':'ltr';t.lang=g;t.textContent=out.join('  •  ');line.after(t)})};
+  // full-sentence translation, placed under the line on which each ayah ends
+  const src=g==='ur'?MN.tu:MN.te;Q('.page .line:not(.sur)').forEach(line=>{const out=[];line.querySelectorAll('.w[data-v]').forEach(w=>{const k=w.dataset.v;if(w.querySelector('.an')&&src[k])out.push(src[k]+' ('+k.split(':')[1]+')')});
+    if(!out.length)return;const t=document.createElement('div');t.className='tj '+g;t.dir=g==='ur'?'rtl':'ltr';t.lang=g;t.textContent=out.join(' ');line.after(t)})};
 const pd=E('dialog');pd.id='planDlg';pd.innerHTML=`<h2>Hifz Plan</h2>
 <p>Your plan is saved in this browser. <b>Sabaq</b> is new memorization, <b>Sabqi</b> is recent revision, and <b>Manzil</b> is older revision. The app keeps a daily record of the pages assigned and whether each section was completed.</p>
 <div id="planMsg" role="status"></div><div id="pb"></div><hr>
