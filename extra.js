@@ -187,10 +187,10 @@ const mj=(k,i)=>MG[k]&&i>MG[k]?i-1:i;
 const wd=E('dialog');document.body.appendChild(wd);
 const loadMN=()=>MN?Promise.resolve(MN):fetch('data/meanings.json').then(r=>r.json()).then(j=>MN=j);
 const LG=()=>H.S.lg=Object.assign({wu:1,we:1,tu:1,te:1},H.S.lg||{});
-function showW(k,i){
+function showW(k,i,solo){
   if(!MN){
     wd.innerHTML='<p>Loading meanings...</p>';if(!wd.open)wd.showModal();
-    return loadMN().then(()=>showW(k,i)).catch(()=>{wd.innerHTML='<p>Could not load the meanings. Connect to the internet once and try again.</p><div class="row"><button data-x>Close</button></div>'});
+    return loadMN().then(()=>showW(k,i,solo)).catch(()=>{wd.innerHTML='<p>Could not load the meanings. Connect to the internet once and try again.</p><div class="row"><button data-x>Close</button></div>'});
   }
   LW={k,i};const g=LG(),T=V[k].t,J=i?mj(k,i):0,n=MN.we[k].length,AK=Object.keys(V),ix=AK.indexOf(k);
   const cells=[];for(let j=1;j<=n;j++)cells.push(T.filter((_,x)=>mj(k,x+1)==j).join(' '));
@@ -204,9 +204,11 @@ function showW(k,i){
   if(c.length){const s=new Set(c.flatMap(r=>Object.keys(PH[r[2]]).filter(y=>y!=k)));h+=`<hr><div class="row"><button data-sim>Mutashabihat: ${s.size} other place${s.size==1?'':'s'}</button></div>`}
   h+=`<hr><p class="key">Copy</p><div class="row"><button data-copy="ar">Arabic</button><button data-copy="ur">Urdu</button><button data-copy="en">English</button><button data-copy="all">All</button><span class="copied" role="status"></span></div>`;
   h+=`<hr><div class="row"><button data-n="-1"${ix<1?' disabled':''}>Previous ayah</button><button data-n="1"${ix>=AK.length-1?' disabled':''}>Next ayah</button><button data-p="${V[k].p}">Go to page</button><button data-x>Close</button></div>`;
+  if(solo&&J)h=`<h2>${nm(k)}, word ${J}</h2><div class="wc sel big"><div class="a">${cells[J-1]}</div>${mean(J)}</div><div class="row"><button data-full>Full ayah</button><button data-x>Close</button></div>`;
   wd.innerHTML=h;if(!wd.open)wd.showModal();
 }
 wd.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.full!==undefined)return showW(LW.k,LW.i);
   if(b.dataset.copy){const k=LW.k,c=b.dataset.copy,[s,a]=k.split(':'),part={ar:V[k].t.join(' ').replace(/\s*\u06dd\d*/g,''),ur:MN.tu[k],en:MN.te[k]},text=(c==='all'?[part.ar,part.ur,part.en]:[part[c]]).join('\n\n')+`\n\n(${H.D.surahs[s-1]} ${k})`;
     const say=t=>wd.querySelector('.copied').textContent=t,old=()=>{const t=document.createElement('textarea');t.value=text;wd.appendChild(t);t.select();say(document.execCommand('copy')?'Copied':'Copy failed');t.remove()};
     navigator.clipboard?navigator.clipboard.writeText(text).then(()=>say('Copied'),old):old();return}
@@ -217,7 +219,7 @@ wd.onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
 $('main').addEventListener('click',e=>{
   const w=e.target.closest('.w');if(!w||w.classList.contains('hid')||!w.dataset.v||!V)return;
   const k=w.dataset.v,i=+w.dataset.i;
-  if(H.S.mean!==false)return showW(k,i);
+  if(H.S.mean!==false)return showW(k,i,!!i);
   if(!H.S.mut)return;const c=cov(k,i);if(c.length)showP(k,c);else if(M[k])show(k);
 });
 
@@ -360,6 +362,8 @@ function setR(j){const a=Array.isArray(j)?j:(j.ruku||j.rukus||[]),c={};R={};a.ma
 try{fetch('data/ruku.json').then(r=>r.ok?r.json():0).then(j=>j&&setR(j)).catch(()=>{})}catch(x){}
 function setRub(j){
   RB={};RUB=j.rub;MZ=j.manzil;
+  Object.entries({4:'3:92',7:'5:83',11:'9:94',20:'27:60',21:'29:45',23:'36:22'}).forEach(([n,k])=>RUB[(n-1)*8]=k);
+  window.JZ=Object.fromEntries(RUB.filter((_,i)=>i%8==0).map((k,i)=>[k,i+1]));
   j.rub.forEach((k,i)=>{const r=i+1,q=(r-1)%4;
     RB[k]='\u06DE<br>'+(r%8==1?'\u062C\u0632\u0621 '+num((r-1>>3)+1):q==0?'\u062D\u0632\u0628 '+num((r-1>>2)+1):['','\u0631\u0628\u0639','\u0646\u0635\u0641','\u062B\u0644\u0627\u062B\u0629'][q])});
   V&&hook();
@@ -426,7 +430,10 @@ if(H.D)hook();
   const loadTranslations=()=>{if(window.MN)return Promise.resolve(window.MN);return fetch('data/meanings.json').then(r=>{if(!r.ok)throw 0;return r.json()}).then(j=>{window.MN=j;return j})};
 
   const ensureSearchDialog=()=>{if($('#searchDlg'))return;document.body.appendChild(E('dialog',`<h2>Quran Search</h2><div class="row"><input id="sq" type="search" placeholder="Arabic, Urdu, English or 2:255" autocomplete="off" style="flex:1;min-width:220px"></div><div class="row"><label>Search in <select id="sm"><option value="all">All text</option><option value="ar">Arabic</option><option value="ur">Urdu translation</option><option value="en">English translation</option></select></label><button id="sgo">Search</button></div><p id="sstatus" role="status"></p><div id="sresults"></div><div class="row"><button data-x>Close</button></div>`));const d=[...document.querySelectorAll('dialog')].find(x=>x.querySelector('#sq'));d.id='searchDlg';$('#sgo').onclick=runSearch;$('#sq').onkeydown=e=>{if(e.key==='Enter')runSearch()};$('#sm').value=searchMode;d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)d.close();if(b.dataset.go){d.close();H.go(+b.dataset.go)}if(b.dataset.ayah){d.close();activateMode('notes');setTimeout(()=>showNote(b.dataset.ayah),0)}}};
-  const runSearch=async()=>{ensureSearchDialog();const q=$('#sq').value.trim();searchMode=$('#sm').value;if(!q){$('#sstatus').textContent='Enter a word or phrase to search.';$('#sresults').innerHTML='';return}$('#sstatus').textContent='Loading translation data…';try{await loadTranslations()}catch(e){if(searchMode!=='ar')$('#sstatus').textContent='Could not load translations. Arabic search is still available.'}idx=null;const rows=buildIndex(),nq=norm(q),sq=/[\u0600-\u06FF]/.test(q)?skel(q):'',ref=q.match(/^(\d+)\s*[:.]\s*(\d+)$/),out=rows.filter(r=>{if(ref)return r.s==ref[1]&&r.a==ref[2];if(sq&&(searchMode==='ar'||searchMode==='all')&&skel(r.arabic).includes(sq))return true;const fields=searchMode==='ar'?[r.arabic]:searchMode==='ur'?[r.urdu]:searchMode==='en'?[r.english]:[r.arabic,r.urdu,r.english];return !!nq&&(searchMode==='ar'?[]:fields).some(x=>norm(x).includes(nq))});$('#sstatus').textContent=`${out.length} ayah${out.length===1?'':'s'} found`;$('#sresults').innerHTML=out.slice(0,250).map(r=>`<div class="sr"><div class="srhead"><b>${esc(H.D.surahs[r.s-1])} ${r.s}:${r.a}</b><span>Mushaf page ${r.page}</span></div>${searchMode==='ar'||searchMode==='all'?`<div class="ar srtext">${esc(r.arabic)}</div>`:''}${searchMode==='ur'||searchMode==='all'?`<div class="ur srtrans">${esc(r.urdu)}</div>`:''}${searchMode==='en'||searchMode==='all'?`<div class="srtrans">${esc(r.english)}</div>`:''}<div class="row"><button data-go="${r.page}">Go to page</button><button data-ayah="${r.k}">Select ayah for notes</button></div></div>`).join('')||'<p>No matching ayahs.</p>';if(out.length>250)$('#sstatus').textContent+=` (showing first 250)`};
+  const runSearch=async()=>{ensureSearchDialog();const q=$('#sq').value.trim();searchMode=$('#sm').value;if(!q){$('#sstatus').textContent='Enter a word or phrase to search.';$('#sresults').innerHTML='';return}$('#sstatus').textContent='Loading translation data…';try{await loadTranslations()}catch(e){if(searchMode!=='ar')$('#sstatus').textContent='Could not load translations. Arabic search is still available.'}idx=null;const rows=buildIndex(),nq=norm(q),sq=/[\u0600-\u06FF]/.test(q)?skel(q):'',ref=q.match(/^(\d+)\s*[:.]\s*(\d+)$/),out=rows.filter(r=>{if(ref)return r.s==ref[1]&&r.a==ref[2];if(sq&&(searchMode==='ar'||searchMode==='all')&&skel(r.arabic).includes(sq))return true;const fields=searchMode==='ar'?[r.arabic]:searchMode==='ur'?[r.urdu]:searchMode==='en'?[r.english]:[r.arabic,r.urdu,r.english];return !!nq&&(searchMode==='ar'?[]:fields).some(x=>norm(x).includes(nq))});$('#sstatus').textContent=`${out.length} ayah${out.length===1?'':'s'} found`;$('#sresults').innerHTML=out.slice(0,250).map(r=>`<div class="sr"><div class="srhead"><b>${esc(H.D.surahs[r.s-1])} ${r.s}:${r.a}</b><span>Mushaf page ${r.page}</span></div>${searchMode==='ar'||searchMode==='all'?`<div class="ar srtext">${esc(r.arabic)}</div>`:''}${searchMode==='ur'||searchMode==='all'?`<div class="ur srtrans">${esc(r.urdu)}</div>`:''}${searchMode==='en'||searchMode==='all'?`<div class="srtrans">${esc(r.english)}</div>`:''}<div class="row"><button data-go="${r.page}">Go to page</button><button data-ayah="${r.k}">Select ayah for notes</button></div></div>`).join('')||'<p>No matching ayahs.</p>';if(out.length>250)$('#sstatus').textContent+=` (showing first 250)`;
+    const lat=t=>String(t).toLowerCase().replace(/^\s*(surah|sura)\s+/,'').replace(/^(al|an|ar|as|at|az|ad|ash|adh)[-\s']+/,'').replace(/[^a-z]/g,''),arb=t=>skel(String(t).replace(/^\s*سور[ةهۃ]\s+/,'')).replace(/^ل/,'').replace(/\s/g,''),isAr=/[\u0600-\u06FF]/.test(q),qn=isAr?arb(q):lat(q);
+    const hits=qn.length<2&&!isAr?[]:H.D.surahs.map((n,i)=>i).filter(i=>{const n=isAr?arb((window.AR||[])[i]||''):lat(H.D.surahs[i]);return qn&&(n===qn||(qn.length>2&&n.startsWith(qn)))});
+    if(hits.length){if(!out.length)$('#sresults').innerHTML='';$('#sresults').insertAdjacentHTML('afterbegin',hits.map(i=>`<div class="sr"><div class="srhead"><b>Surah ${esc(H.D.surahs[i])} ${(window.AR||[])[i]||''}</b><button data-go="${H.D.surahPage[i]}">Open surah</button></div></div>`).join(''));$('#sstatus').textContent=`${hits.length} surah, `+$('#sstatus').textContent}};
 
   const ensureNoteDialog=()=>{if($('#noteDlg'))return;document.body.appendChild(E('dialog',`<div id="noteBody"></div>`));const d=[...document.querySelectorAll('dialog')].find(x=>x.querySelector('#noteBody'));d.id='noteDlg';d.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)d.close();if(b.dataset.save){saveNote(b.dataset.save)}}};
   const showNote=k=>{ensureNoteDialog();const st=ayahState(k),r=H.V[k],[s,a]=k.split(':').map(Number);$('#noteBody').innerHTML=`<h2>${esc(H.D.surahs[s-1])} ${s}:${a}</h2><p class="ar ayahbig">${esc((r.t||[]).join(' '))}</p><p><b>Mushaf page:</b> ${r.p}</p><label style="display:block">Note<textarea id="anote" rows="5" style="width:100%;margin-top:6px">${esc(st.note)}</textarea></label><div class="row" style="margin-top:10px"><button data-save="${esc(k)}">Save note</button><button data-x>Close</button><button data-go="${r.p}">Go to Mushaf page</button></div>`;$('#noteDlg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x!==undefined)$('#noteDlg').close();if(b.dataset.go){$('#noteDlg').close();H.go(+b.dataset.go)}if(b.dataset.save)saveNote(b.dataset.save)};$('#noteDlg').showModal()};
@@ -463,8 +470,9 @@ if(H.D)hook();
   document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;if(e.key==='/'){e.preventDefault();$('#qsearch')?.click()}if(e.key==='Escape'&&S().full){e.preventDefault();setFull(false);return}if(e.key.toLowerCase()==='f')$('#full')?.click()});
   let ftaps=0,ftimer=null;document.addEventListener('click',e=>{if(!S().full||e.clientX>70||e.clientY>70)return;ftaps++;clearTimeout(ftimer);ftimer=setTimeout(()=>ftaps=0,900);if(ftaps>=3){ftaps=0;setFull(false)}},{passive:true});
   const placeButtons=()=>{const bar=$('.ctl'),menu=$('#toolsMenu'),tools=$('#toolsBtn');['full','qsearch'].forEach(id=>{const b=$('#'+id);if(b&&b.parentNode!==bar)bar.insertBefore(b,tools)});const two=$('#two');if(two&&two.parentNode!==menu)menu.appendChild(two)};
-  const baseHook=window.hook;window.hook=()=>{baseHook();applyAyahMarks();if(H.D)ensureFullMeta()};
+  const baseHook=window.hook;window.hook=()=>{baseHook();Q('.page .w[data-ayah-start="1"]').forEach(w=>{if(!(window.JZ||{})[w.dataset.v])return;const ws=[...w.closest('.page').querySelectorAll('.w[data-v]')],i=ws.indexOf(w);ws.slice(i,i+2).forEach(z=>z.classList.add('jz'))});applyAyahMarks();if(H.D)ensureFullMeta()};
 document.head.appendChild(Object.assign(document.createElement('style'),{textContent:`
+.page .w.jz:not(.hid){color:var(--accent);-webkit-text-stroke:.035em currentColor}
 .page .w.saved:not(.hid){background:rgba(232,180,40,.26)}.page .w.flash{background:rgba(232,140,20,.7)!important}
 .tags{position:absolute;left:100%;top:0;display:flex;flex-direction:column;z-index:6;direction:ltr}.tags button{min-height:0;min-width:0;padding:0;border:0;background:none;font-size:max(12px,calc(var(--fs,40px)*.4));line-height:1.2}
 .page .mk.l{right:100%;left:auto;margin-right:4px;font-size:calc(var(--fs,40px)*.42)}
